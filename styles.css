@@ -1,0 +1,299 @@
+/*
+ * ChatGPT Export Extension — Injected Styles
+ * Scoped with .cgexport- prefix to avoid conflicts with ChatGPT's CSS.
+ */
+
+/* ============================================================
+   TOOLBAR
+   ============================================================ */
+
+.cgexport-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: transparent;
+  margin-right: 4px;
+}
+
+.cgexport-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary, #6b7280);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.cgexport-toolbar-btn:hover {
+  background: var(--surface-secondary, rgba(0, 0, 0, 0.05));
+  color: var(--text-primary, #1f2937);
+}
+
+.cgexport-toolbar-btn:active {
+  background: var(--surface-tertiary, rgba(0, 0, 0, 0.1));
+}
+
+.cgexport-toolbar-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Loading spinner state */
+.cgexport-toolbar-btn.cgexport-loading {
+  pointer-events: none;
+  opacity: 0.6;
+  position: relative;
+}
+
+.cgexport-toolbar-btn.cgexport-loading::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: cgexport-spin 0.6s linear infinite;
+}
+
+@keyframes cgexport-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Separator between button groups */
+.cgexport-toolbar-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border-light, rgba(0, 0, 0, 0.1));
+  margin: 0 2px;
+}
+
+/* Selection counter badge */
+.cgexport-counter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  line-height: 1;
+}
+
+/* ============================================================
+   MESSAGE SELECTION
+   ============================================================ */
+
+/* Selection checkbox on each turn */
+.cgexport-checkbox {
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--border-medium, rgba(0, 0, 0, 0.15));
+  border-radius: 6px;
+  background: var(--surface-primary, #fff);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s, border-color 0.15s, background 0.15s;
+  z-index: 10;
+}
+
+.cgexport-checkbox svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  color: #fff;
+  transition: opacity 0.15s;
+}
+
+/* Show checkbox on hover */
+article[data-testid^="conversation-turn-"]:hover .cgexport-checkbox {
+  opacity: 1;
+}
+
+/* Selected state */
+article.cgexport-selected .cgexport-checkbox {
+  opacity: 1;
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+article.cgexport-selected .cgexport-checkbox svg {
+  opacity: 1;
+}
+
+/* Subtle highlight on selected messages */
+article.cgexport-selected {
+  background: rgba(37, 99, 235, 0.04) !important;
+  border-radius: 8px;
+}
+
+/* ============================================================
+   PER-MESSAGE EXPORT BUTTONS
+   ============================================================ */
+
+.cgexport-msg-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+}
+
+.cgexport-msg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary, #6b7280);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.cgexport-msg-btn:hover {
+  background: var(--surface-secondary, rgba(0, 0, 0, 0.05));
+  color: var(--text-primary, #1f2937);
+}
+
+.cgexport-msg-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   TOAST NOTIFICATIONS
+   ============================================================ */
+
+#cgexport-toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.cgexport-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #1f2937;
+  color: #f9fafb;
+  font-size: 13px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  line-height: 1.4;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+  max-width: 400px;
+  opacity: 0;
+  transform: translateY(10px) scale(0.96);
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.cgexport-toast-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.cgexport-toast-exit {
+  opacity: 0;
+  transform: translateY(10px) scale(0.96);
+}
+
+.cgexport-toast-success {
+  border-left: 3px solid #22c55e;
+}
+
+.cgexport-toast-error {
+  border-left: 3px solid #ef4444;
+}
+
+.cgexport-toast-info {
+  border-left: 3px solid #3b82f6;
+}
+
+.cgexport-toast-icon {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.cgexport-toast-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cgexport-toast-success .cgexport-toast-icon {
+  color: #22c55e;
+}
+
+.cgexport-toast-error .cgexport-toast-icon {
+  color: #ef4444;
+}
+
+.cgexport-toast-info .cgexport-toast-icon {
+  color: #3b82f6;
+}
+
+.cgexport-toast-message {
+  flex: 1;
+}
+
+.cgexport-toast-message a {
+  color: #60a5fa;
+  text-decoration: underline;
+}
+
+.cgexport-toast-message a:hover {
+  color: #93bbfd;
+}
+
+.cgexport-toast-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.cgexport-toast-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f9fafb;
+}

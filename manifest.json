@@ -1,0 +1,57 @@
+{
+  "manifest_version": 3,
+  "name": "ChatGPT Export — Markdown, PDF & Google Docs",
+  "version": "0.1.0",
+  "description": "Export ChatGPT conversations as Markdown, PDF, or Google Docs. Supports full conversation, selected messages, or single message export.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "identity",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*"
+  ],
+  "oauth2": {
+    "client_id": "PLACEHOLDER_CLIENT_ID.apps.googleusercontent.com",
+    "scopes": [
+      "https://www.googleapis.com/auth/documents",
+      "https://www.googleapis.com/auth/drive.file"
+    ]
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "js": [
+        "lib/turndown.js",
+        "lib/turndown-plugin-gfm.js",
+        "lib/jspdf.umd.min.js",
+        "lib/jspdf.plugin.autotable.min.js",
+        "modules/registry.js",
+        "content-extractor.js",
+        "ui/selection-manager.js",
+        "ui/toast.js",
+        "ui/toolbar.js",
+        "ui/per-message-buttons.js",
+        "modules/markdown.js",
+        "modules/pdf.js",
+        "modules/google-docs.js",
+        "content.js"
+      ],
+      "css": [
+        "styles.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
