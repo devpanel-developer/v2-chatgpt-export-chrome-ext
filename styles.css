@@ -107,70 +107,19 @@
 }
 
 /* ============================================================
-   PER-MESSAGE ACTION ROW (export buttons + checkbox)
-   Right-aligned below each message (both user and assistant)
+   PER-MESSAGE CHECKBOX
+   Injected inline with ChatGPT's native action icons
+   (copy, thumbs up/down, edit, etc.)
    ============================================================ */
 
-.cgexport-action-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  padding: 4px 8px 4px 0;
-  margin-top: 2px;
-}
-
-/* Separator between export buttons and checkbox */
-.cgexport-action-row-sep {
-  width: 1px;
-  height: 16px;
-  background: var(--border-light, rgba(0, 0, 0, 0.1));
-  margin: 0 4px;
-}
-
-/* Per-message export buttons */
-.cgexport-msg-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text-secondary, #6b7280);
-  cursor: pointer;
-  padding: 0;
-  transition: background 0.15s, color 0.15s, opacity 0.15s;
-}
-
-.cgexport-msg-btn:hover {
-  background: var(--surface-secondary, rgba(0, 0, 0, 0.05));
-  color: var(--text-primary, #1f2937);
-}
-
-.cgexport-msg-btn svg {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-}
-
-/* Disabled state: per-message export buttons in selection mode (Rule 12) */
-.cgexport-msg-btn-disabled {
-  opacity: 0.3;
-  pointer-events: none;
-  cursor: default;
-}
-
-/* Per-message checkbox */
 .cgexport-msg-checkbox {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border: none;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
   color: var(--text-secondary, #6b7280);
   cursor: pointer;
@@ -184,14 +133,18 @@
 }
 
 .cgexport-msg-checkbox svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
 /* Green checked state (Rule 14) */
 .cgexport-msg-checkbox-checked {
   color: #22c55e;
+}
+
+.cgexport-msg-checkbox-checked:hover {
+  color: #16a34a;
 }
 
 /* ============================================================

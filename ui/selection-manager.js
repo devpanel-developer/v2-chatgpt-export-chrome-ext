@@ -137,17 +137,6 @@ window.CGExport.SelectionManager = (function () {
       }
     });
 
-    // Update per-message button states (disabled in selection mode)
-    document.querySelectorAll('.cgexport-msg-btn').forEach(function (btn) {
-      if (selectionMode) {
-        btn.classList.add('cgexport-msg-btn-disabled');
-        btn.setAttribute('tabindex', '-1');
-      } else {
-        btn.classList.remove('cgexport-msg-btn-disabled');
-        btn.removeAttribute('tabindex');
-      }
-    });
-
     // Update per-message checkbox visuals
     document.querySelectorAll('.cgexport-msg-checkbox').forEach(function (cb) {
       const turnEl = cb.closest('article[data-testid^="conversation-turn-"]');

@@ -1,11 +1,15 @@
 /**
- * Per-Message Buttons — Injects export buttons + checkbox on every message
- * (both user and assistant), right-aligned below the message content.
+ * Per-Message Buttons — Injects a selection checkbox on every message
+ * (both user and assistant), inline with ChatGPT's own action icons.
  *
  * See INTERACTION-RULES.md for the full behavioral specification.
  *
- * Normal mode:  export buttons active, checkbox empty
- * Selection mode: export buttons disabled, checkbox toggles selection
+ * The checkbox is appended to ChatGPT's native action button row
+ * (the row with copy, thumbs up/down, share, etc.) so it appears
+ * inline and right-aligned with those controls.
+ *
+ * Normal mode:  checkbox empty, clicking it enters selection mode
+ * Selection mode: clicking checkbox toggles message selection
  */
 
 window.CGExport = window.CGExport || {};
@@ -13,65 +17,10 @@ window.CGExport = window.CGExport || {};
 window.CGExport.PerMessageButtons = (function () {
   'use strict';
 
-  const MARKER_ATTR = 'data-cgexport-buttons';
+  var MARKER_ATTR = 'data-cgexport-buttons';
 
   /** SVG for an empty checkbox */
-  const CHECKBOX_EMPTY = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="14" height="14" rx="3" stroke="currentColor" stroke-width="1.5"/></svg>';
-
-  /** SVG for a checked (green) checkbox */
-  const CHECKBOX_CHECKED = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="14" height="14" rx="3" fill="#22c55e" stroke="#22c55e" stroke-width="1.5"/><path d="M11.5 5.5L6.5 10.5L4 8" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-  /**
-   * Handle export for a single message.
-   */
-  async function handleSingleExport(moduleId, turnEl) {
-    const registry = window.CGExport.ModuleRegistry;
-    const extractor = window.CGExport.ContentExtractor;
-    const selection = window.CGExport.SelectionManager;
-    const toast = window.CGExport.Toast;
-
-    // Block if in selection mode (Rule 12)
-    if (selection.isSelectionMode()) return;
-
-    var mod = registry.getById(moduleId);
-    if (!mod) {
-      toast.error('Export module not found.');
-      return;
-    }
-
-    if (extractor.isStreaming()) {
-      toast.info('Please wait for the response to finish streaming.');
-      return;
-    }
-
-    var content = extractor.extractSingle(turnEl);
-    if (!content.messages || content.messages.length === 0) {
-      toast.info('No content to export.');
-      return;
-    }
-
-    var filename = extractor.generateFilename(content.title);
-
-    try {
-      var ready = await mod.prepare();
-      if (!ready) return;
-
-      var result = await mod.execute(content, filename);
-
-      if (result.success) {
-        if (result.url) {
-          toast.success('Exported to <a href="' + result.url + '" target="_blank" rel="noopener">Google Docs</a>', 8000);
-        } else {
-          toast.success('Downloaded as ' + mod.label);
-        }
-      } else {
-        toast.error(result.error || 'Export failed.');
-      }
-    } catch (err) {
-      console.error('CGExport: single export error', err);
-      toast.error('Export failed: ' + err.message);
-    }
-  }
+  var CHECKBOX_EMPTY = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="14" height="14" rx="3" stroke="currentColor" stroke-width="1.5"/></svg>';
 
   /**
    * Get the turn index from an article element.
@@ -82,23 +31,8 @@ window.CGExport.PerMessageButtons = (function () {
   }
 
   /**
-   * Create a small icon button for per-message export.
-   */
-  function createExportButton(mod, turnEl) {
-    var btn = document.createElement('button');
-    btn.className = 'cgexport-msg-btn';
-    btn.title = mod.label;
-    btn.innerHTML = mod.icon;
-    btn.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      handleSingleExport(mod.id, turnEl);
-    });
-    return btn;
-  }
-
-  /**
    * Create the checkbox button for per-message selection.
+   * Styled to match ChatGPT's own action buttons.
    */
   function createCheckbox(turnEl) {
     var cb = document.createElement('button');
@@ -117,7 +51,48 @@ window.CGExport.PerMessageButtons = (function () {
   }
 
   /**
-   * Inject the action row (export buttons + checkbox) on a single turn.
+   * Find ChatGPT's native action button container for a turn.
+   *
+   * For assistant messages: the row with copy/thumbs-up/thumbs-down buttons.
+   * For user messages: the row with copy/edit buttons.
+   *
+   * We look for known button patterns and return their parent container.
+   */
+  function findNativeActionContainer(turnEl, role) {
+    var container = null;
+
+    if (role === 'assistant') {
+      // Look for the copy button or thumbs-up button in assistant messages
+      var copyBtn = turnEl.querySelector('button[data-testid="copy-turn-action-button"]');
+      if (copyBtn) {
+        container = copyBtn.parentElement;
+      }
+      if (!container) {
+        var thumbsUp = turnEl.querySelector('button[data-testid="good-response-turn-action-button"]');
+        if (thumbsUp) {
+          container = thumbsUp.parentElement;
+        }
+      }
+    } else if (role === 'user') {
+      // Look for the edit button in user messages
+      var editBtn = turnEl.querySelector('button[data-testid="edit-turn-action-button"]');
+      if (editBtn) {
+        container = editBtn.parentElement;
+      }
+      // Fallback: look for any button container within the user message area
+      if (!container) {
+        var copyBtn = turnEl.querySelector('button[data-testid="copy-turn-action-button"]');
+        if (copyBtn) {
+          container = copyBtn.parentElement;
+        }
+      }
+    }
+
+    return container;
+  }
+
+  /**
+   * Inject the checkbox on a single turn.
    * Works for both user and assistant messages.
    */
   function injectOnTurn(turnEl) {
@@ -130,29 +105,13 @@ window.CGExport.PerMessageButtons = (function () {
     var role = roleEl.getAttribute('data-message-author-role');
     if (role !== 'user' && role !== 'assistant') return;
 
-    // Create the action row container (right-aligned)
-    var row = document.createElement('div');
-    row.className = 'cgexport-action-row';
+    // Find ChatGPT's native action container
+    var actionContainer = findNativeActionContainer(turnEl, role);
+    if (!actionContainer) return; // Buttons haven't rendered yet; observer will retry
 
-    // Add export buttons from the module registry
-    var modules = window.CGExport.ModuleRegistry.getAll();
-    modules.forEach(function (mod) {
-      row.appendChild(createExportButton(mod, turnEl));
-    });
-
-    // Add separator before checkbox
-    var sep = document.createElement('div');
-    sep.className = 'cgexport-action-row-sep';
-    row.appendChild(sep);
-
-    // Add checkbox
-    row.appendChild(createCheckbox(turnEl));
-
-    // Find a suitable place to inject the action row.
-    // For assistant messages: after the content/action area
-    // For user messages: after the message content
-    // We append it inside the turn article, at the end.
-    turnEl.appendChild(row);
+    // Create and append checkbox
+    var cb = createCheckbox(turnEl);
+    actionContainer.appendChild(cb);
 
     // Mark as injected
     turnEl.setAttribute(MARKER_ATTR, 'true');
@@ -160,19 +119,15 @@ window.CGExport.PerMessageButtons = (function () {
     // Apply current selection mode state
     var selection = window.CGExport.SelectionManager;
     if (selection.isSelectionMode()) {
-      row.querySelectorAll('.cgexport-msg-btn').forEach(function (btn) {
-        btn.classList.add('cgexport-msg-btn-disabled');
-        btn.setAttribute('tabindex', '-1');
-      });
       var idx = getTurnIndex(turnEl);
       if (!isNaN(idx) && selection.isSelected(idx)) {
-        row.querySelector('.cgexport-msg-checkbox').classList.add('cgexport-msg-checkbox-checked');
+        cb.classList.add('cgexport-msg-checkbox-checked');
       }
     }
   }
 
   /**
-   * Inject buttons on all existing turns.
+   * Inject checkboxes on all existing turns.
    */
   function injectAll() {
     var turns = document.querySelectorAll(
@@ -182,10 +137,10 @@ window.CGExport.PerMessageButtons = (function () {
   }
 
   /**
-   * Remove all injected action rows (e.g. on navigation reset).
+   * Remove all injected checkboxes (e.g. on navigation reset).
    */
   function removeAll() {
-    document.querySelectorAll('.cgexport-action-row').forEach(function (el) { el.remove(); });
+    document.querySelectorAll('.cgexport-msg-checkbox').forEach(function (el) { el.remove(); });
     document.querySelectorAll('[' + MARKER_ATTR + ']').forEach(function (el) {
       el.removeAttribute(MARKER_ATTR);
     });
