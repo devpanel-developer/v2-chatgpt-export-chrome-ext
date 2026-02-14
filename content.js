@@ -3,6 +3,8 @@
  *
  * Initializes the extension: injects UI, sets up observers for
  * SPA navigation and dynamic content.
+ *
+ * See INTERACTION-RULES.md for the full behavioral specification.
  */
 
 window.CGExport = window.CGExport || {};
@@ -10,14 +12,14 @@ window.CGExport = window.CGExport || {};
 (function () {
   'use strict';
 
-  const Toolbar = window.CGExport.Toolbar;
-  const PerMessageButtons = window.CGExport.PerMessageButtons;
-  const SelectionManager = window.CGExport.SelectionManager;
-  const ContentExtractor = window.CGExport.ContentExtractor;
+  var Toolbar = window.CGExport.Toolbar;
+  var PerMessageButtons = window.CGExport.PerMessageButtons;
+  var SelectionManager = window.CGExport.SelectionManager;
+  var ContentExtractor = window.CGExport.ContentExtractor;
 
-  let lastUrl = location.href;
-  let mainObserver = null;
-  let initRetryTimer = null;
+  var lastUrl = location.href;
+  var mainObserver = null;
+  var initRetryTimer = null;
 
   /**
    * Initialize all UI components.
@@ -25,7 +27,7 @@ window.CGExport = window.CGExport || {};
   function initUI() {
     Toolbar.inject();
     PerMessageButtons.injectAll();
-    attachSelectionHandlers();
+    attachMessageClickHandlers();
   }
 
   /**
@@ -34,14 +36,16 @@ window.CGExport = window.CGExport || {};
   function reinitUI() {
     Toolbar.remove();
     PerMessageButtons.removeAll();
-    SelectionManager.deselectAll();
+    // Exit selection mode on navigation
+    if (SelectionManager.isSelectionMode()) {
+      SelectionManager.exitSelectionMode();
+    }
 
     // Delay re-injection slightly to let React finish rendering
     clearTimeout(initRetryTimer);
     initRetryTimer = setTimeout(function () {
       initUI();
       // Retry once more after a longer delay if the toolbar didn't appear
-      // (React may still be rendering)
       if (!document.getElementById('cgexport-toolbar')) {
         setTimeout(initUI, 1500);
       }
@@ -49,31 +53,29 @@ window.CGExport = window.CGExport || {};
   }
 
   /**
-   * Attach click-to-select handlers on conversation turns.
+   * Attach click handlers on message areas for selection mode.
+   * Rule 13: In selection mode, clicking anywhere on a message toggles selection.
    */
-  function attachSelectionHandlers() {
-    const turns = document.querySelectorAll(ContentExtractor.SELECTORS.turn);
+  function attachMessageClickHandlers() {
+    var turns = document.querySelectorAll(ContentExtractor.SELECTORS.turn);
     turns.forEach(function (turnEl) {
-      if (turnEl.hasAttribute('data-cgexport-selectable')) return;
-      turnEl.setAttribute('data-cgexport-selectable', 'true');
+      if (turnEl.hasAttribute('data-cgexport-clickable')) return;
+      turnEl.setAttribute('data-cgexport-clickable', 'true');
 
-      // Add a selection toggle overlay/checkbox
-      const checkbox = document.createElement('div');
-      checkbox.className = 'cgexport-checkbox';
-      checkbox.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M13.3 4.3L6 11.6 2.7 8.3" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      checkbox.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        const testId = turnEl.getAttribute('data-testid') || '';
-        const idx = parseInt(testId.replace('conversation-turn-', ''), 10);
+      turnEl.addEventListener('click', function (e) {
+        // Only respond in selection mode (Rule 13)
+        if (!SelectionManager.isSelectionMode()) return;
+
+        // Don't intercept clicks on the action row buttons/checkbox
+        // (those have their own stopPropagation handlers)
+        if (e.target.closest('.cgexport-action-row')) return;
+
+        var testId = turnEl.getAttribute('data-testid') || '';
+        var idx = parseInt(testId.replace('conversation-turn-', ''), 10);
         if (!isNaN(idx)) {
           SelectionManager.toggle(idx);
         }
       });
-
-      // Position the checkbox relative to the turn
-      turnEl.style.position = 'relative';
-      turnEl.appendChild(checkbox);
     });
   }
 
@@ -89,14 +91,16 @@ window.CGExport = window.CGExport || {};
     }
 
     // Check for new conversation turns
-    let hasNewTurns = false;
-    for (const mutation of mutations) {
-      for (const node of mutation.addedNodes) {
+    var hasNewTurns = false;
+    for (var i = 0; i < mutations.length; i++) {
+      var mutation = mutations[i];
+      for (var j = 0; j < mutation.addedNodes.length; j++) {
+        var node = mutation.addedNodes[j];
         if (node.nodeType !== Node.ELEMENT_NODE) continue;
 
         // Check if the added node is a conversation turn
-        const isTurn = node.matches && node.matches(ContentExtractor.SELECTORS.turn);
-        const containsTurns = node.querySelectorAll && node.querySelectorAll(ContentExtractor.SELECTORS.turn).length > 0;
+        var isTurn = node.matches && node.matches(ContentExtractor.SELECTORS.turn);
+        var containsTurns = node.querySelectorAll && node.querySelectorAll(ContentExtractor.SELECTORS.turn).length > 0;
 
         if (isTurn || containsTurns) {
           hasNewTurns = true;
@@ -104,8 +108,8 @@ window.CGExport = window.CGExport || {};
         }
 
         // Check if the share button appeared (page finished loading)
-        const hasShareBtn = node.matches && node.matches('[data-testid="share-chat-button"]');
-        const containsShareBtn = node.querySelector && node.querySelector('[data-testid="share-chat-button"]');
+        var hasShareBtn = node.matches && node.matches('[data-testid="share-chat-button"]');
+        var containsShareBtn = node.querySelector && node.querySelector('[data-testid="share-chat-button"]');
         if (hasShareBtn || containsShareBtn) {
           Toolbar.ensurePresent();
         }
@@ -117,7 +121,7 @@ window.CGExport = window.CGExport || {};
       // Wait a beat for the DOM to settle (streaming may still be active)
       setTimeout(function () {
         PerMessageButtons.injectAll();
-        attachSelectionHandlers();
+        attachMessageClickHandlers();
         Toolbar.ensurePresent();
       }, 300);
     }

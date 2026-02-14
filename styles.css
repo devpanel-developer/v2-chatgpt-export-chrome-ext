@@ -1,6 +1,8 @@
 /*
  * ChatGPT Export Extension — Injected Styles
  * Scoped with .cgexport- prefix to avoid conflicts with ChatGPT's CSS.
+ *
+ * See INTERACTION-RULES.md for the full behavioral specification.
  */
 
 /* ============================================================
@@ -45,6 +47,17 @@
   width: 18px;
   height: 18px;
   flex-shrink: 0;
+}
+
+/* Toolbar checkmark active state (selection mode ON) */
+.cgexport-select-btn-active {
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563eb;
+}
+
+.cgexport-select-btn-active:hover {
+  background: rgba(37, 99, 235, 0.15);
+  color: #1d4ed8;
 }
 
 /* Loading spinner state */
@@ -94,71 +107,63 @@
 }
 
 /* ============================================================
-   MESSAGE SELECTION
+   PER-MESSAGE ACTION ROW (export buttons + checkbox)
+   Right-aligned below each message (both user and assistant)
    ============================================================ */
 
-/* Selection checkbox on each turn */
-.cgexport-checkbox {
-  position: absolute;
-  left: -8px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--border-medium, rgba(0, 0, 0, 0.15));
-  border-radius: 6px;
-  background: var(--surface-primary, #fff);
-  cursor: pointer;
+.cgexport-action-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.15s, border-color 0.15s, background 0.15s;
-  z-index: 10;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 4px 8px 4px 0;
+  margin-top: 2px;
 }
 
-.cgexport-checkbox svg {
-  width: 14px;
-  height: 14px;
-  opacity: 0;
-  color: #fff;
-  transition: opacity 0.15s;
+/* Separator between export buttons and checkbox */
+.cgexport-action-row-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border-light, rgba(0, 0, 0, 0.1));
+  margin: 0 4px;
 }
 
-/* Show checkbox on hover */
-article[data-testid^="conversation-turn-"]:hover .cgexport-checkbox {
-  opacity: 1;
-}
-
-/* Selected state */
-article.cgexport-selected .cgexport-checkbox {
-  opacity: 1;
-  background: #2563eb;
-  border-color: #2563eb;
-}
-
-article.cgexport-selected .cgexport-checkbox svg {
-  opacity: 1;
-}
-
-/* Subtle highlight on selected messages */
-article.cgexport-selected {
-  background: rgba(37, 99, 235, 0.04) !important;
-  border-radius: 8px;
-}
-
-/* ============================================================
-   PER-MESSAGE EXPORT BUTTONS
-   ============================================================ */
-
-.cgexport-msg-btns {
+/* Per-message export buttons */
+.cgexport-msg-btn {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  margin-left: 4px;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary, #6b7280);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s, color 0.15s, opacity 0.15s;
 }
 
-.cgexport-msg-btn {
+.cgexport-msg-btn:hover {
+  background: var(--surface-secondary, rgba(0, 0, 0, 0.05));
+  color: var(--text-primary, #1f2937);
+}
+
+.cgexport-msg-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* Disabled state: per-message export buttons in selection mode (Rule 12) */
+.cgexport-msg-btn-disabled {
+  opacity: 0.3;
+  pointer-events: none;
+  cursor: default;
+}
+
+/* Per-message checkbox */
+.cgexport-msg-checkbox {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -173,15 +178,45 @@ article.cgexport-selected {
   transition: background 0.15s, color 0.15s;
 }
 
-.cgexport-msg-btn:hover {
+.cgexport-msg-checkbox:hover {
   background: var(--surface-secondary, rgba(0, 0, 0, 0.05));
   color: var(--text-primary, #1f2937);
 }
 
-.cgexport-msg-btn svg {
-  width: 15px;
-  height: 15px;
+.cgexport-msg-checkbox svg {
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
+}
+
+/* Green checked state (Rule 14) */
+.cgexport-msg-checkbox-checked {
+  color: #22c55e;
+}
+
+/* ============================================================
+   MESSAGE SELECTION MODE
+   ============================================================ */
+
+/* Subtle highlight on selected messages (Rule 14) */
+article.cgexport-selected {
+  background: rgba(34, 197, 94, 0.06) !important;
+  border-radius: 8px;
+}
+
+/* Cursor changes in selection mode: messages become clickable (Rule 13) */
+article.cgexport-selectable {
+  cursor: pointer;
+}
+
+article.cgexport-selectable:hover {
+  background: rgba(34, 197, 94, 0.03) !important;
+  border-radius: 8px;
+}
+
+/* Selected + hovering */
+article.cgexport-selected.cgexport-selectable:hover {
+  background: rgba(34, 197, 94, 0.08) !important;
 }
 
 /* ============================================================

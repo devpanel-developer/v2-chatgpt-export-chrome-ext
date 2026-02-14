@@ -1,5 +1,14 @@
 /**
  * Toolbar — Injects the export toolbar into the ChatGPT header.
+ *
+ * See INTERACTION-RULES.md for the full behavioral specification.
+ *
+ * Toolbar export button behavior:
+ *   - Selection mode OFF, no selections: export entire conversation (Rule 6)
+ *   - Selection mode ON, messages selected: export only selected messages (Rule 17)
+ *
+ * Toolbar checkmark button:
+ *   - Toggles selection mode on/off (Rules 10, 20)
  */
 
 window.CGExport = window.CGExport || {};
@@ -24,7 +33,7 @@ window.CGExport.Toolbar = (function () {
    * Create a toolbar button element.
    */
   function createButton(iconSvg, tooltip, onClick, extraClass) {
-    const btn = document.createElement('button');
+    var btn = document.createElement('button');
     btn.className = 'cgexport-toolbar-btn' + (extraClass ? ' ' + extraClass : '');
     btn.title = tooltip;
     btn.innerHTML = iconSvg;
@@ -38,13 +47,16 @@ window.CGExport.Toolbar = (function () {
 
   /**
    * Handle export button click — determine scope and run module.
+   *
+   * Rule 6: No selection mode / no selections → export entire conversation
+   * Rule 17: Selection mode with selections → export only selected messages
    */
   async function handleExport(moduleId) {
-    const registry = window.CGExport.ModuleRegistry;
-    const extractor = window.CGExport.ContentExtractor;
-    const selection = window.CGExport.SelectionManager;
-    const toast = window.CGExport.Toast;
-    const mod = registry.getById(moduleId);
+    var registry = window.CGExport.ModuleRegistry;
+    var extractor = window.CGExport.ContentExtractor;
+    var selection = window.CGExport.SelectionManager;
+    var toast = window.CGExport.Toast;
+    var mod = registry.getById(moduleId);
 
     if (!mod) {
       toast.error('Export module not found.');
@@ -57,10 +69,12 @@ window.CGExport.Toolbar = (function () {
     }
 
     // Determine content scope
-    let content;
-    if (selection.hasSelection()) {
+    var content;
+    if (selection.isSelectionMode() && selection.hasSelection()) {
+      // Rule 17: export only selected messages
       content = extractor.extractSelected(selection.getSelected());
     } else {
+      // Rule 6: export entire conversation
       content = extractor.extractAll();
     }
 
@@ -69,34 +83,35 @@ window.CGExport.Toolbar = (function () {
       return;
     }
 
-    const filename = extractor.generateFilename(content.title);
+    var filename = extractor.generateFilename(content.title);
 
     // Set loading state on the clicked button
-    const btn = toolbarEl ? toolbarEl.querySelector(`[data-module-id="${moduleId}"]`) : null;
+    var btn = toolbarEl ? toolbarEl.querySelector('[data-module-id="' + moduleId + '"]') : null;
     if (btn) btn.classList.add('cgexport-loading');
 
     try {
       // Pre-export step (e.g. auth)
-      const ready = await mod.prepare();
+      var ready = await mod.prepare();
       if (!ready) {
         if (btn) btn.classList.remove('cgexport-loading');
         return;
       }
 
-      const result = await mod.execute(content, filename);
+      var result = await mod.execute(content, filename);
 
       if (result.success) {
         if (result.url) {
-          toast.success(`Exported to <a href="${result.url}" target="_blank" rel="noopener">Google Docs</a>`, 8000);
+          toast.success('Exported to <a href="' + result.url + '" target="_blank" rel="noopener">Google Docs</a>', 8000);
         } else {
-          toast.success(`Downloaded as ${mod.label}`);
+          toast.success('Downloaded as ' + mod.label);
         }
+        // Rule 18: Selections persist after export — do NOT exit selection mode
       } else {
         toast.error(result.error || 'Export failed.');
       }
     } catch (err) {
       console.error('CGExport: export error', err);
-      toast.error(`Export failed: ${err.message}`);
+      toast.error('Export failed: ' + err.message);
     } finally {
       if (btn) btn.classList.remove('cgexport-loading');
     }
@@ -110,13 +125,13 @@ window.CGExport.Toolbar = (function () {
     if (document.getElementById(TOOLBAR_ID)) return;
 
     // Find anchor point: the share button or its parent container
-    const shareBtn = document.querySelector('[data-testid="share-chat-button"]');
+    var shareBtn = document.querySelector('[data-testid="share-chat-button"]');
     if (!shareBtn) {
       // Retry later via observer
       return false;
     }
 
-    const anchorContainer = shareBtn.parentElement;
+    var anchorContainer = shareBtn.parentElement;
     if (!anchorContainer) return false;
 
     // Create toolbar
@@ -125,26 +140,21 @@ window.CGExport.Toolbar = (function () {
     toolbarEl.className = 'cgexport-toolbar';
 
     // Add module export buttons (dynamically from registry)
-    const modules = window.CGExport.ModuleRegistry.getAll();
-    modules.forEach(mod => {
-      const btn = createButton(mod.icon, mod.label, () => handleExport(mod.id));
+    var modules = window.CGExport.ModuleRegistry.getAll();
+    modules.forEach(function (mod) {
+      var btn = createButton(mod.icon, mod.label, function () { handleExport(mod.id); });
       btn.setAttribute('data-module-id', mod.id);
       toolbarEl.appendChild(btn);
     });
 
     // Separator
-    const sep1 = document.createElement('div');
+    var sep1 = document.createElement('div');
     sep1.className = 'cgexport-toolbar-sep';
     toolbarEl.appendChild(sep1);
 
-    // Select All / Deselect button
-    const selectBtn = createButton(ICONS.selectAll, 'Select / Deselect All', () => {
-      const sel = window.CGExport.SelectionManager;
-      if (sel.hasSelection()) {
-        sel.deselectAll();
-      } else {
-        sel.selectAll();
-      }
+    // Selection mode toggle button (checkmark)
+    var selectBtn = createButton(ICONS.selectAll, 'Toggle message selection', function () {
+      window.CGExport.SelectionManager.toggleSelectionMode();
     }, 'cgexport-select-btn');
     toolbarEl.appendChild(selectBtn);
 
@@ -155,18 +165,18 @@ window.CGExport.Toolbar = (function () {
     toolbarEl.appendChild(counterBadge);
 
     // Separator
-    const sep2 = document.createElement('div');
+    var sep2 = document.createElement('div');
     sep2.className = 'cgexport-toolbar-sep';
     toolbarEl.appendChild(sep2);
 
     // Info button (placeholder)
-    const infoBtn = createButton(ICONS.info, 'Documentation (coming soon)', () => {
+    var infoBtn = createButton(ICONS.info, 'Documentation (coming soon)', function () {
       window.CGExport.Toast.info('Documentation page coming soon.');
     }, 'cgexport-info-btn');
     toolbarEl.appendChild(infoBtn);
 
     // Upgrade button (placeholder)
-    const upgradeBtn = createButton(ICONS.upgrade, 'Upgrade (coming soon)', () => {
+    var upgradeBtn = createButton(ICONS.upgrade, 'Upgrade (coming soon)', function () {
       window.CGExport.Toast.info('Premium features coming soon.');
     }, 'cgexport-upgrade-btn');
     toolbarEl.appendChild(upgradeBtn);
@@ -175,21 +185,23 @@ window.CGExport.Toolbar = (function () {
     anchorContainer.parentElement.insertBefore(toolbarEl, anchorContainer);
 
     // Listen for selection changes to update the counter badge
-    window.CGExport.SelectionManager.onChange(updateCounter);
+    window.CGExport.SelectionManager.onChange(updateToolbarState);
 
     return true;
   }
 
   /**
-   * Update the selection counter badge.
+   * Update toolbar state based on selection changes.
    */
-  function updateCounter(count) {
-    if (!counterBadge) return;
-    if (count > 0) {
-      counterBadge.textContent = `(${count})`;
-      counterBadge.style.display = 'inline-flex';
-    } else {
-      counterBadge.style.display = 'none';
+  function updateToolbarState(state) {
+    // Update counter badge
+    if (counterBadge) {
+      if (state.selectionMode && state.count > 0) {
+        counterBadge.textContent = '(' + state.count + ')';
+        counterBadge.style.display = 'inline-flex';
+      } else {
+        counterBadge.style.display = 'none';
+      }
     }
   }
 
@@ -197,7 +209,7 @@ window.CGExport.Toolbar = (function () {
    * Remove the toolbar (e.g. on navigation).
    */
   function remove() {
-    const existing = document.getElementById(TOOLBAR_ID);
+    var existing = document.getElementById(TOOLBAR_ID);
     if (existing) existing.remove();
     toolbarEl = null;
     counterBadge = null;
@@ -212,5 +224,5 @@ window.CGExport.Toolbar = (function () {
     }
   }
 
-  return { inject, remove, ensurePresent, handleExport };
+  return { inject: inject, remove: remove, ensurePresent: ensurePresent, handleExport: handleExport };
 })();
